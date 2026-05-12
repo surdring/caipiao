@@ -1,0 +1,31 @@
+database:
+  path: caipiao.db
+
+tyme4py:
+  path: tyme4py-master/
+
+output:
+  dir: output/
+  charts_dir: output/charts/
+  reports_dir: output/reports/
+
+statistics:
+  alpha: 0.05
+  z_score_threshold: 2.0
+  bonferroni_correction: true
+
+visualization:
+  dpi: 150
+  figure_size: [12, 8]
+  font_family: SimHei
+
+logging:
+  level: DEBUG  # ← DEBUG / INFO / WARNING / ERROR / CRITICAL
+  file: logs/qimen_statistics.log
+  retention_days: 30
+
+data_sync:
+  # 双色球全量下载触发阈值（天）
+  # 超过此阈值时，因CWL API仅能补充最近50期（约100天），
+  # 无法覆盖完整空缺，故触发500.com全量下载（3400+期）
+  ssq_force_full_threshold_days: 60

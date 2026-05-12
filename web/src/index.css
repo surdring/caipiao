@@ -1,0 +1,36 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-q-base: #FDFBF7;
+  --color-q-paper: #FCFAF2;
+  --color-q-accent: #C48D3C;
+  --color-q-muted: #D3C3A8;
+  --color-q-heading: #5C4724;
+  --color-q-body: #7A623A;
+  --color-q-dark: #1A1108;
+  --color-q-border: rgba(211, 195, 168, 0.25);
+  --font-serif: "Noto Serif SC", "Songti SC", "STSong", serif;
+}
+
+:root {
+  background-color: var(--color-q-base);
+  color: var(--color-q-body);
+  font-family: var(--font-serif);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--color-q-base);
+  color: var(--color-q-body);
+  font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+}
+
+.divider {
+  border-top: 1px solid var(--color-q-border);
+}
+
+.divider-dotted {
+  border-top: 1px dotted var(--color-q-border);
+}

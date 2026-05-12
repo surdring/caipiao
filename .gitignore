@@ -1,0 +1,40 @@
+# general things to ignore
+build/
+dist/
+.idea/
+venv/
+.venv/
+*.egg-info/
+*.egg
+*.py[cod]
+__pycache__/
+*.so
+*~
+
+# due to using tox and pytest
+.tox
+.cache
+.DS_Store
+uv.lock
+.pytest_cache/
+
+# frontend (web/)
+node_modules/
+coverage/
+.env*
+!.env.example
+.vite/
+*.tsbuildinfo
+
+# database
+*.db
+*.db-shm
+*.db-wal
+*.db.bak
+
+# project specific
+.kiro/
+.specstory/
+output/
+reports/
+logs/
