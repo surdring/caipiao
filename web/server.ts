@@ -6,7 +6,7 @@ import { initDb, dbInit } from "./db";
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = 5174;
 
   // Initialize Data (SQLite for predictions)
   initDb();
@@ -18,7 +18,7 @@ async function startServer() {
 
   // Proxy to Python FastAPI backend（必须在 body parser 之前注册，否则 POST body stream 会被消费）
   // Python 后端未启动时，中间件将返回 502 Bad Gateway（非静默失败）
-  const pythonBackendUrl = process.env.PYTHON_API_URL || "http://localhost:5000";
+  const pythonBackendUrl = process.env.PYTHON_API_URL || "http://localhost:5001";
   const pythonProxy = createProxyMiddleware({
     target: pythonBackendUrl,
     changeOrigin: true,

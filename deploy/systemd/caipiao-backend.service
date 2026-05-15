@@ -1,0 +1,28 @@
+[Unit]
+Description=奇门遁甲彩票统计系统 - FastAPI 后端服务
+After=network.target
+
+[Service]
+Type=simple
+User=zhengxueen
+Group=zhengxueen
+WorkingDirectory=/home/zhengxueen/workspace/caipiao
+
+# 激活虚拟环境并启动 uvicorn
+ExecStart=/home/zhengxueen/workspace/caipiao/.venv/bin/uvicorn api.app:app --host 127.0.0.1 --port 5001
+
+# 环境变量
+Environment="PYTHONUNBUFFERED=1"
+Environment="PYTHONDONTWRITEBYTECODE=1"
+
+# 重启策略
+Restart=always
+RestartSec=5
+
+# 日志
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=caipiao-backend
+
+[Install]
+WantedBy=multi-user.target

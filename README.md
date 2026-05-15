@@ -41,7 +41,7 @@ cd C:\workspace\caipiao
 ### Linux / macOS
 
 ```bash
-cd /home/surdring/workspace/caipiao
+cd /home/zhengxueen/workspace/caipiao
 source .venv/bin/activate
 ```
 
@@ -77,10 +77,10 @@ python main.py --init
 
 ```bash
 # 激活虚拟环境后执行
-uvicorn api.app:app --host 0.0.0.0 --port 5000 --reload
+uvicorn api.app:app --host 0.0.0.0 --port 5001 --reload
 ```
 
-后端启动后监听 `http://localhost:5000`，提供排盘、统计、历史数据等 API。
+后端启动后监听 `http://localhost:5001`，提供排盘、统计、历史数据等 API。
 
 ### 启动前端（Express + React）
 
@@ -89,7 +89,7 @@ cd web
 npm run dev
 ```
 
-前端启动后访问 `http://localhost:3000`，Express 代理层自动将 `/api/qimen/*`、`/api/history/*` 等请求转发至 Python 后端。
+前端启动后访问 `http://localhost:5174`，Express 代理层自动将 `/api/qimen/*`、`/api/history/*` 等请求转发至 Python 后端。
 
 > 若 Python 后端未启动，前端代理将返回 502 错误。
 
@@ -132,6 +132,246 @@ npm run dev
 3. 建议在虚拟环境中运行 Python，避免污染系统环境
 4. 如需查看数据库内容，可使用 [DB Browser for SQLite](https://sqlitebrowser.org/) 等工具
 
-## 免责声明
+---
 
-本项目仅供统计研究和技术探索，不构成任何投注建议。彩票开奖为独立随机事件，历史统计规律不等于未来预测有效。
+## 前端技术详情
+
+### 技术栈
+
+- **前端**: React 19 + TypeScript + TailwindCSS v4 + Recharts + Framer Motion + Lucide Icons
+- **后端**: Express（代理层 + SQLite3 归档）+ Python FastAPI（排盘/统计引擎）
+- **构建**: Vite 6 + tsx
+
+### 功能模块
+
+| Tab | 功能 | 说明 |
+|-----|------|------|
+| 时空推演 | 奇门排盘 + 5组参考号码 | 选择日期和彩种，展示九宫排盘、卡方检验结果、多维策略号码 |
+| 走势统计 | 历史出号频次柱状图 | 支持双色球/大乐透切换，近30/50/100期范围 |
+| 归档记录 | 已保存的推演记录 | 按彩种筛选，展示排盘摘要和综合策略号码 |
+
+### API 接口
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| POST | `/api/qimen/deduce` | 奇门排盘 + 策略号码生成 |
+| POST | `/api/predictions/save` | 保存推演结果 |
+| GET | `/api/predictions` | 获取已保存记录列表 |
+| POST | `/api/predictions/feedback` | 策略反馈（有用/无用） |
+| GET | `/api/history?type=ssq&range=30` | 历史出号频次数据 |
+
+### 前端运行
+
+```bash
+cd web
+
+# 安装依赖
+npm install
+
+# 启动开发服务器
+npm run dev
+
+# 构建生产版本
+npm run build
+
+# 类型检查
+npm run lint
+```
+
+> 推演、历史频次、统计查询通过 Express 代理转发至 Python FastAPI 后端（`api/app.py`），归档功能（`predictions/*`）由 Express + SQLite3 本地处理。
+
+---
+
+## 部署指南
+
+### 端口配置
+
+| 服务 | 端口 | 说明 |
+|------|------|------|
+| 后端 FastAPI | 5001 | uvicorn 运行（仅本地监听） |
+| Nginx | 8002 | 生产环境反向代理 |
+| 前端开发服务器 | 5174 | Vite/Express 开发模式 |
+
+### 快速部署
+
+#### 一键部署
+
+```bash
+cd /home/zhengxueen/workspace/caipiao
+./deploy/deploy.sh install
+```
+
+#### 分步操作
+
+```bash
+# 查看状态
+./deploy/deploy.sh status
+
+# 更新部署
+./deploy/deploy.sh update
+
+# 启动服务
+./deploy/deploy.sh start
+
+# 停止服务
+./deploy/deploy.sh stop
+```
+
+### 手动部署步骤
+
+#### 1. 后端部署
+
+```bash
+# 进入项目目录
+cd /home/zhengxueen/workspace/caipiao
+
+# 创建并激活虚拟环境
+python3 -m venv .venv
+source .venv/bin/activate
+
+# 安装依赖
+pip install -r requirements.txt
+
+# 启动后端（开发模式）
+uvicorn api.app:app --host 0.0.0.0 --port 5001 --reload
+
+# 或使用 systemd 服务（生产模式）
+sudo systemctl start caipiao-backend
+```
+
+#### 2. 前端构建
+
+```bash
+# 进入前端目录
+cd /home/zhengxueen/workspace/caipiao/web
+
+# 安装依赖
+npm install
+
+# 生产构建
+npm run build
+# 产物位于 web/dist/
+```
+
+> 生产环境前端由 Nginx 直接托管静态文件，无需运行 `npm run dev` 或前端 systemd 服务。
+
+#### 3. Nginx 配置（宝塔面板）
+
+```bash
+# 复制配置文件到宝塔站点目录
+sudo cp deploy/nginx/caipiao.conf /www/server/panel/vhost/nginx/caipiao.conf
+
+# 测试配置
+sudo nginx -t
+
+# 重载 Nginx
+sudo nginx -s reload
+```
+
+#### 4. Systemd 服务
+
+复制后端系统级服务文件：
+
+```bash
+sudo cp deploy/systemd/caipiao-backend.service /etc/systemd/system/
+```
+
+后端服务配置 (`deploy/systemd/caipiao-backend.service`)：
+
+```ini
+[Unit]
+Description=奇门遁甲彩票统计系统 - FastAPI 后端服务
+After=network.target
+
+[Service]
+Type=simple
+User=zhengxueen
+Group=zhengxueen
+WorkingDirectory=/home/zhengxueen/workspace/caipiao
+ExecStart=/home/zhengxueen/workspace/caipiao/.venv/bin/uvicorn api.app:app --host 127.0.0.1 --port 5001
+Environment="PYTHONUNBUFFERED=1"
+Environment="PYTHONDONTWRITEBYTECODE=1"
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=caipiao-backend
+
+[Install]
+WantedBy=multi-user.target
+```
+
+> 生产环境前端由 Nginx 直接托管静态文件，无需运行前端 systemd 服务。
+
+#### 5. HTTPS 配置（推荐）
+
+使用 Let's Encrypt 免费证书：
+
+```bash
+# 安装 certbot
+sudo apt install certbot python3-certbot-nginx
+
+# 获取证书（替换 your-domain.com）
+sudo certbot --nginx -d your-domain.com
+
+# 自动续期测试
+sudo certbot renew --dry-run
+```
+
+### 部署目录结构
+
+```
+deploy/
+├── deploy.sh                 # 部署脚本
+├── README.md                 # 本文档
+├── nginx/
+│   └── caipiao.conf         # Nginx 配置
+└── systemd/
+    └── caipiao-backend.service  # 后端 Systemd 服务配置
+```
+
+### Systemd 管理命令
+
+```bash
+# 重新加载配置
+sudo systemctl daemon-reload
+
+# 启动服务
+sudo systemctl start caipiao-backend
+
+# 开机自启
+sudo systemctl enable caipiao-backend
+
+# 查看状态
+sudo systemctl status caipiao-backend
+
+# 查看日志
+sudo journalctl -u caipiao-backend -f
+```
+
+### 常见问题
+
+#### Q: 后端服务启动失败
+
+```bash
+# 查看日志
+sudo journalctl -u caipiao-backend -f
+
+# 检查端口占用
+ss -tlnp | grep 5001
+```
+
+#### Q: Nginx 502 错误
+
+检查后端服务是否运行：
+```bash
+curl http://127.0.0.1:5001/health
+```
+
+#### Q: 前端无法访问 API
+
+检查 CORS 配置和 Nginx 代理设置。
+
+---
+
+**注意**：前端开发模式（npm run dev）不适合生产环境，生产环境应构建静态文件后使用 nginx 等 Web 服务器托管。

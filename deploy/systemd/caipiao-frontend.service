@@ -1,0 +1,28 @@
+[Unit]
+Description=奇门遁甲彩票统计系统 - React 前端开发服务
+After=network.target caipiao-backend.service
+
+[Service]
+Type=simple
+User=zhengxueen
+Group=zhengxueen
+WorkingDirectory=/home/zhengxueen/workspace/caipiao/web
+
+# 使用 nvm 的 Node 环境
+Environment="PATH=/home/zhengxueen/.nvm/versions/node/v24.11.1/bin:/usr/bin"
+ExecStart=/home/zhengxueen/.nvm/versions/node/v24.11.1/bin/npm run dev
+
+# 环境变量
+Environment="PYTHONUNBUFFERED=1"
+
+# 重启策略
+Restart=always
+RestartSec=5
+
+# 日志
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=caipiao-frontend
+
+[Install]
+WantedBy=multi-user.target

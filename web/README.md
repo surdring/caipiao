@@ -44,7 +44,7 @@ npm run build
 npm run lint
 ```
 
-启动后访问 http://localhost:3000
+启动后访问 http://localhost:5174
 
 ## 当前状态
 

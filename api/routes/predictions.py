@@ -116,6 +116,7 @@ async def save_prediction(req: SavePredictionRequest) -> dict:
         raise HTTPException(status_code=500, detail="保存失败")
 
 
+@router.get("")
 @router.get("/")
 async def list_predictions(
     lottery_type: Optional[str] = None,
