@@ -5,9 +5,9 @@
   --color-q-base: #FDFBF7;
   --color-q-paper: #FCFAF2;
   --color-q-accent: #C48D3C;
-  --color-q-muted: #D3C3A8;
-  --color-q-heading: #5C4724;
-  --color-q-body: #7A623A;
+  --color-q-muted: #8B7355;
+  --color-q-heading: #3D2E16;
+  --color-q-body: #5C4724;
   --color-q-dark: #1A1108;
   --color-q-border: rgba(211, 195, 168, 0.25);
   --font-serif: "Noto Serif SC", "Songti SC", "STSong", serif;
@@ -33,4 +33,183 @@ body {
 
 .divider-dotted {
   border-top: 1px dotted var(--color-q-border);
+}
+
+/* ============================================
+   AI 复盘报告 - Markdown 渲染样式
+   ============================================ */
+
+.ai-report-content {
+  width: 100%;
+  line-height: 1.8;
+  color: var(--color-q-body);
+  font-size: 0.9375rem;
+}
+
+/* 标题样式 */
+.ai-report-content h1,
+.ai-report-content h2,
+.ai-report-content h3,
+.ai-report-content h4 {
+  color: var(--color-q-heading);
+  font-weight: 600;
+  margin-top: 1.75em;
+  margin-bottom: 0.75em;
+  line-height: 1.4;
+}
+
+.ai-report-content h1 {
+  font-size: 1.5rem;
+  border-bottom: 2px solid var(--color-q-accent);
+  padding-bottom: 0.5em;
+}
+
+.ai-report-content h2 {
+  font-size: 1.25rem;
+  border-bottom: 1px solid var(--color-q-border);
+  padding-bottom: 0.35em;
+}
+
+.ai-report-content h3 {
+  font-size: 1.125rem;
+}
+
+.ai-report-content h4 {
+  font-size: 1rem;
+}
+
+/* 段落 */
+.ai-report-content p {
+  margin-bottom: 1em;
+  text-align: justify;
+}
+
+/* 强调文本 */
+.ai-report-content strong {
+  color: var(--color-q-heading);
+  font-weight: 600;
+}
+
+.ai-report-content em {
+  font-style: italic;
+  color: var(--color-q-muted);
+}
+
+/* 列表 */
+.ai-report-content ul,
+.ai-report-content ol {
+  margin: 1em 0;
+  padding-left: 1.75em;
+}
+
+.ai-report-content li {
+  margin-bottom: 0.5em;
+  line-height: 1.7;
+}
+
+.ai-report-content li::marker {
+  color: var(--color-q-accent);
+}
+
+/* 表格样式（核心优化）*/
+.ai-report-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5em 0;
+  font-size: 0.875rem;
+  background-color: white;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.ai-report-content thead {
+  background: linear-gradient(135deg, #F5EFE0 0%, #EDDFC9 100%);
+}
+
+.ai-report-content th {
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--color-q-heading);
+  border-bottom: 2px solid var(--color-q-accent);
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.ai-report-content td {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--color-q-border);
+  color: var(--color-q-body);
+}
+
+.ai-report-content tbody tr:hover {
+  background-color: rgba(196, 141, 60, 0.04);
+}
+
+.ai-report-content tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* 表格中的数字右对齐 */
+.ai-report-content td:nth-child(n+2),
+.ai-report-content th:nth-child(n+2) {
+  text-align: center;
+}
+
+/* 分割线 */
+.ai-report-content hr {
+  border: none;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--color-q-border), transparent);
+  margin: 2em 0;
+}
+
+/* 引用块 */
+.ai-report-content blockquote {
+  margin: 1.5em 0;
+  padding: 1em 1.5em;
+  background-color: rgba(196, 141, 60, 0.06);
+  border-left: 4px solid var(--color-q-accent);
+  border-radius: 0 4px 4px 0;
+  font-style: italic;
+  color: var(--color-q-muted);
+}
+
+/* 代码/数据 */
+.ai-report-content code {
+  background-color: rgba(196, 141, 60, 0.1);
+  padding: 0.15em 0.4em;
+  border-radius: 3px;
+  font-family: "SF Mono", "Monaco", "Consolas", monospace;
+  font-size: 0.85em;
+  color: var(--color-q-dark);
+}
+
+.ai-report-content pre {
+  background-color: #1A1108;
+  color: #FDFBF7;
+  padding: 1em;
+  border-radius: 6px;
+  overflow-x: auto;
+  margin: 1em 0;
+}
+
+.ai-report-content pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+/* 链接 */
+.ai-report-content a {
+  color: var(--color-q-accent);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s;
+}
+
+.ai-report-content a:hover {
+  border-bottom-color: var(--color-q-accent);
 }

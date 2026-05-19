@@ -62,3 +62,90 @@ export interface SavedPrediction {
   stats: QimenData['stats'];
   savedAt: string;
 }
+
+export interface StrategyHitResult {
+  group: number;
+  strategyName: string;
+  predictedReds: string[];
+  predictedBlues: string[];
+  redHits: string[];
+  blueHits: string[];
+  redHitCount: number;
+  blueHitCount: number;
+  totalHitCount: number;
+}
+
+export interface ReviewSummary {
+  id: number;
+  reviewType: 'auto' | 'manual';
+  bestStrategyGroup: number;
+  bestStrategyName: string;
+  bestHitCount: number;
+  totalRedHits: number;
+  totalBlueHits: number;
+  reviewSummary: string;
+  createdAt: string;
+}
+
+export interface LotteryResult {
+  drawNo: string;
+  reds: string[];
+  blues: string[];
+}
+
+export interface SavedPredictionWithResult extends SavedPrediction {
+  result?: LotteryResult;
+  strategyHits?: StrategyHitResult[];
+  review?: ReviewSummary;
+}
+
+export interface ReviewDashboardData {
+  totalPredictions: number;
+  matchedCount: number;
+  avgRedHits: number;
+  avgBlueHits: number;
+}
+
+export interface StrategyStats {
+  group: number;
+  strategyName: string;
+  totalPeriods: number;
+  avgRedHits: number;
+  avgBlueHits: number;
+  avgTotalHits: number;
+}
+
+export interface TrendPoint {
+  drawDate: string;
+  drawNo: string;
+  values: Record<number, number>;
+}
+
+export interface DimensionStats {
+  dimensionValue: string;
+  periodCount: number;
+  avgRedHits: number;
+  avgBlueHits: number;
+  avgTotalHits: number;
+}
+
+export interface ReviewDetail {
+  id: number;
+  predictionId: number;
+  drawDate: string;
+  lotteryType: string;
+  drawNo: string;
+  reviewType: 'auto' | 'manual';
+  dunType: string;
+  juNumber: number;
+  dunJu: string;
+  strategies: Strategy[];
+  strategyHits: StrategyHitResult[];
+  bestStrategyGroup: number;
+  bestStrategyName: string;
+  bestHitCount: number;
+  totalRedHits: number;
+  totalBlueHits: number;
+  reviewSummary: string;
+  createdAt: string;
+}

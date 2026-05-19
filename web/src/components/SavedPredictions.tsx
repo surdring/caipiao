@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { SavedPrediction, Strategy, NumberDetail } from '../types';
+import { SavedPredictionWithResult, StrategyHitResult, Strategy, NumberDetail } from '../types';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 
@@ -103,7 +103,7 @@ function StrategyCard({ strategy, index }: { strategy: Strategy; index: number }
 }
 
 export function SavedPredictions() {
-  const [records, setRecords] = useState<SavedPrediction[]>([]);
+  const [records, setRecords] = useState<SavedPredictionWithResult[]>([]);
   const [filterType, setFilterType] = useState<'all' | 'ssq' | 'lotto'>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -111,7 +111,7 @@ export function SavedPredictions() {
   const [expandedStrategies, setExpandedStrategies] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
-    fetch('/api/predictions')
+    fetch('/api/predictions/with-results')
       .then(res => {
         if (!res.ok) {
           throw new Error('归档数据加载失败');
@@ -155,45 +155,101 @@ export function SavedPredictions() {
               {filtered.map(record => {
                  const bestStrategy = record.strategies.find(s => s.strategy === 'strategy_5') || record.strategies[0];
                  const isExpanded = expandedId === record.id;
+                 const qimen = record.qimen || { dun_type: '', ju_number: 0, yuan: '', solar_term: '', xun_shou: '' };
+                 const dunType = qimen.dun_type || '';
+                 const juNumber = qimen.ju_number || 0;
 
                  return (
                  <div key={record.id}>
                    <div 
                      onDoubleClick={() => setExpandedId(isExpanded ? null : record.id)}
-                     className="bg-q-paper p-6 flex flex-col md:flex-row gap-6 items-start md:items-center rounded shadow-sm hover:shadow-md transition-shadow cursor-pointer"
+                     className="bg-q-paper p-6 rounded shadow-sm hover:shadow-md transition-shadow cursor-pointer"
                      title="双击展开完整策略明细"
                    >
-                    <div className="flex-1">
-                      <div className="flex items-end gap-3 mb-3">
-                          <span className="text-2xl text-q-dark font-medium">{record.date}</span>
-                          <span className="text-xs text-q-accent bg-q-accent/10 px-2 py-0.5 rounded-sm tracking-wider">
-                            {record.lotteryType === 'ssq' ? '双色球' : '大乐透'}
-                          </span>
+                    <div className="grid grid-cols-1 lg:grid-cols-[200px_1fr_1fr] gap-6">
+                      {/* 左侧：日期和奇门信息 */}
+                      <div className="space-y-3">
+                        <div className="flex items-end gap-2">
+                            <span className="text-xl text-q-dark font-semibold">{record.date}</span>
+                            <span className="text-xs text-q-accent bg-q-accent/10 px-2 py-0.5 rounded-sm tracking-wider whitespace-nowrap">
+                              {record.lotteryType === 'ssq' ? '双色球' : '大乐透'}
+                            </span>
+                        </div>
+                        <div className="text-xs text-q-body space-y-1 leading-relaxed">
+                            <div className="font-medium text-q-heading">{dunType}{juNumber}局</div>
+                            <div>{qimen.yuan} · {qimen.solar_term}</div>
+                            <div className="text-q-muted">旬首 {qimen.xun_shou}</div>
+                        </div>
                       </div>
-                      <div className="text-xs text-q-body font-light tracking-wide space-x-2">
-                          <span>{record.qimen.dun_type}{record.qimen.ju_number}局</span>
-                          <span className="text-q-border">|</span>
-                          <span>{record.qimen.yuan}</span>
-                          <span className="text-q-border">|</span>
-                          <span>{record.qimen.solar_term}</span>
-                          <span className="text-q-border">|</span>
-                          <span className="text-q-muted">旬首 {record.qimen.xun_shou}</span>
+
+                      {/* 中间：策略号码 */}
+                      <div className="border-l border-q-border/20 pl-6 space-y-3">
+                        <div className="text-xs text-q-muted font-medium uppercase tracking-wider">{bestStrategy.strategyName}</div>
+                        {bestStrategy ? (
+                          <>
+                            <div className="flex flex-wrap gap-x-3 gap-y-1 items-baseline">
+                              {bestStrategy.red.map((n, i) => (
+                                <span key={`r${i}`} className="text-q-dark text-lg w-7 text-center inline-block">{n}</span>
+                              ))}
+                              <span className="text-q-accent font-bold mx-1">|</span>
+                              {bestStrategy.blue.map((n, i) => (
+                                <span key={`b${i}`} className="text-q-accent text-lg w-7 text-center inline-block font-medium">{n}</span>
+                              ))}
+                            </div>
+                            {bestStrategy.reason && (
+                              <p className="text-xs text-q-body/80 line-clamp-2">{bestStrategy.reason}</p>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-sm text-q-muted">无此记录</span>
+                        )}
                       </div>
-                    </div>
-                    
-                    <div className="flex-[1.5] w-full flex flex-col gap-2 border-t md:border-t-0 md:border-l border-q-border/30 pt-4 md:pt-0 pl-0 md:pl-8">
-                      <div className="text-xs text-q-muted mb-1 font-medium">{bestStrategy.strategyName}摘录</div>
-                      {bestStrategy ? (
-                          <div className="flex flex-wrap gap-2">
-                            {bestStrategy.red.map((n, i) => (
-                              <span key={`r${i}`} className="text-q-dark text-lg w-7 text-center">{n}</span>
-                            ))}
-                            <span className="text-q-muted/50 mx-1">|</span>
-                            {bestStrategy.blue.map((n, i) => (
-                              <span key={`b${i}`} className="text-q-accent text-lg w-7 text-center">{n}</span>
-                            ))}
-                          </div>
-                      ) : <span className="text-sm text-q-muted">无此记录</span>}
+
+                      {/* 右侧：开奖结果 */}
+                      <div className="border-l border-q-border/20 pl-6 space-y-3">
+                        {record.result ? (
+                          <>
+                            <div className="flex items-center justify-between">
+                              <div className="text-xs text-q-muted font-medium">开奖号码</div>
+                              {record.review && (
+                                <button
+                                  onClick={async (e) => {
+                                    e.stopPropagation();
+                                    try {
+                                      await fetch(`/api/predictions/${record.id}/review`, { method: 'POST' });
+                                      window.location.reload();
+                                    } catch { }
+                                  }}
+                                  className="text-xs text-q-accent/70 hover:text-q-accent transition-colors"
+                                >
+                                  重新复盘
+                                </button>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap gap-x-3 gap-y-1 items-baseline">
+                              {record.result.reds.map((n: string, i: number) => (
+                                <span key={`lr${i}`} className="text-q-dark text-lg w-7 text-center inline-block font-mono">{n}</span>
+                              ))}
+                              <span className="text-q-accent font-bold mx-1">|</span>
+                              {record.result.blues.map((n: string, i: number) => (
+                                <span key={`lb${i}`} className="text-q-accent text-lg w-7 text-center inline-block font-mono font-medium">{n}</span>
+                              ))}
+                            </div>
+                            {record.review && (
+                              <div className="space-y-1 pt-2 border-t border-q-border/15">
+                                <div className="text-xs text-q-heading font-medium">
+                                  命中: 红{record.review.totalRedHits}/6 蓝{record.review.totalBlueHits}/1
+                                </div>
+                                {record.review.reviewSummary && (
+                                  <p className="text-xs text-q-body/70 line-clamp-2">{record.review.reviewSummary}</p>
+                                )}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <div className="text-xs text-q-muted italic py-4">等待开奖...</div>
+                        )}
+                      </div>
                     </div>
                    </div>
                    
@@ -211,9 +267,11 @@ export function SavedPredictions() {
                              多维时空策略建议
                            </h4>
                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                             {record.strategies.map((strategy, idx) => (
-                               <StrategyCard key={strategy.group} strategy={strategy} index={idx} />
-                             ))}
+                             {record.strategies.map((strategy: Strategy, idx: number) => (
+                              <div key={strategy.group}>
+                                <StrategyCard strategy={strategy} index={idx} />
+                              </div>
+                            ))}
                            </div>
                            <div className="mt-4 text-center">
                              <button 

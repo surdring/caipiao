@@ -9,6 +9,7 @@ export function HistoryChart() {
   const [range, setRange] = useState('30');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
 
   const loadData = useCallback(() => {
     setLoading(true);
@@ -31,6 +32,11 @@ export function HistoryChart() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setMounted(true), 50);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <motion.div 
@@ -63,7 +69,7 @@ export function HistoryChart() {
         </div>
       </div>
 
-      <div className="w-full h-80 pl-2">
+      <div className="w-full h-80 pl-2" style={{ minHeight: '320px', minWidth: '100%' }}>
         {error ? (
           <div className="w-full h-full flex flex-col items-center justify-center gap-4">
             <AlertCircle className="w-8 h-8 text-q-accent opacity-60" />
@@ -92,8 +98,16 @@ export function HistoryChart() {
             </div>
             <div className="w-full h-px mt-2" style={{ backgroundColor: 'var(--color-q-border)' }} />
           </div>
+        ) : !mounted ? (
+          <div className="w-full h-full flex items-center justify-center text-q-muted text-sm">
+            加载中...
+          </div>
+        ) : data.length === 0 ? (
+          <div className="w-full h-full flex items-center justify-center text-q-muted text-sm">
+            暂无历史数据
+          </div>
         ) : (
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
             <BarChart data={data} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
               <CartesianGrid strokeDasharray="2 2" vertical={false} stroke="var(--color-q-border)" />
               <XAxis dataKey="number" tick={{ fill: 'var(--color-q-muted)', fontSize: 12 }} axisLine={false} tickLine={false} />

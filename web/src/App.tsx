@@ -6,6 +6,7 @@ import { QimenGrid } from './components/QimenGrid';
 import { Strategies } from './components/Strategies';
 import { HistoryChart } from './components/HistoryChart';
 import { SavedPredictions } from './components/SavedPredictions';
+import { AIReview } from './components/AIReview';
 
 export default function App() {
   const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
@@ -14,7 +15,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<'idle'|'saving'|'saved'>('idle');
-  const [activeTab, setActiveTab] = useState<'predict' | 'charts' | 'saved'>('predict');
+  const [activeTab, setActiveTab] = useState<'predict' | 'charts' | 'saved' | 'review'>('predict');
 
   useEffect(() => {
     // 仅在切换到predict tab时自动触发，日期/彩种变更需手动点击推演
@@ -64,8 +65,8 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen font-serif flex flex-col items-center bg-q-base py-10 px-4 md:px-8 text-q-body selection:bg-q-accent/20">
-      <header className="w-full max-w-4xl flex flex-col md:flex-row justify-between items-start md:items-end mb-12 px-4 gap-6">
+    <div className="min-h-screen font-serif flex flex-col items-center bg-q-base py-10 px-4 md:px-6 text-q-body selection:bg-q-accent/20">
+      <header className="w-full flex flex-col md:flex-row justify-between items-start md:items-end mb-12 px-4 gap-6">
         <div>
           <h1 className="text-4xl text-q-heading font-semibold tracking-wider mb-2">奇门遁甲</h1>
           <p className="text-q-body/70 text-sm tracking-widest">时空交错，流沙烁金·彩票研究</p>
@@ -86,6 +87,10 @@ export default function App() {
                 onClick={() => setActiveTab('saved')} 
                 className={`flex items-center gap-1.5 transition-colors ${activeTab === 'saved' ? 'text-q-accent border-b-2 border-q-accent -mb-[9px] pb-2' : 'text-q-body/60 hover:text-q-heading'}`}
              ><Bookmark className="w-4 h-4 stroke-[1.5]"/> 归档记录</button>
+             <button 
+                onClick={() => setActiveTab('review')} 
+                className={`flex items-center gap-1.5 transition-colors ${activeTab === 'review' ? 'text-q-accent border-b-2 border-q-accent -mb-[9px] pb-2' : 'text-q-body/60 hover:text-q-heading'}`}
+             ><Sparkles className="w-4 h-4 stroke-[1.5]"/> AI 复盘</button>
           </div>
 
           {activeTab === 'predict' && (
@@ -127,9 +132,10 @@ export default function App() {
         </div>
       </header>
 
-      <main className="w-full max-w-4xl relative min-h-[500px]">
+      <main className="w-full relative min-h-[500px]">
         {activeTab === 'charts' && <HistoryChart />}
         {activeTab === 'saved' && <SavedPredictions />}
+        {activeTab === 'review' && <AIReview />}
         {activeTab === 'predict' && (
           <AnimatePresence mode="wait">
             {loading ? (

@@ -1272,6 +1272,16 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="单次查询模式：对指定日期排盘，查询统计基线，生成参考号码",
     )
+    mode_group.add_argument(
+        "--fetch",
+        action="store_true",
+        help="下载开奖号码模式：自动下载最新开奖号码到数据库，支持 --lottery 指定彩种",
+    )
+    mode_group.add_argument(
+        "--auto",
+        action="store_true",
+        help="自动调度模式：启动定时调度器，自动推演+自动下载+自动复盘",
+    )
 
     # --lottery 参数（daily 和 query 模式使用）
     parser.add_argument(
@@ -1346,7 +1356,132 @@ def parse_and_validate_args(argv: list[str] | None = None) -> dict:
         except ValueError as e:
             parser.error(str(e))
 
+    elif args.fetch:
+        result["mode"] = "fetch"
+        if args.lottery:
+            try:
+                result["lottery_types"] = validate_lottery_type(args.lottery)
+            except ValueError as e:
+                parser.error(str(e))
+        else:
+            result["lottery_types"] = ["ssq", "lotto"]
+
+    elif args.auto:
+        result["mode"] = "auto"
+
     return result
+
+
+def mode_fetch(lottery_types: list[str]) -> None:
+    """下载开奖号码模式：自动下载最新开奖号码并触发关联复盘"""
+    from analysis.auto_fetch import fetch_latest_ssq, fetch_latest_lotto, fetch_with_retry
+    from analysis.match_engine import match_and_review
+
+    logger.info('=' * 60)
+    logger.info('开奖号码下载模式启动')
+    logger.info('=' * 60)
+
+    today_str = datetime.now(_TZ_CN).strftime('%Y-%m-%d')
+    db_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'caipiao.db')
+
+    for lt in lottery_types:
+        if lt == 'ssq':
+            fetch_with_retry(fetch_latest_ssq, '双色球')
+        elif lt == 'lotto':
+            fetch_with_retry(fetch_latest_lotto, '大乐透')
+
+    for lt in lottery_types:
+        review = match_and_review(db_path, lt, today_str)
+        if review:
+            logger.info('关联复盘完成: %s %s', lt, today_str)
+
+    logger.info('=' * 60)
+    logger.info('开奖号码下载完成')
+    logger.info(DISCLAIMER)
+    logger.info('=' * 60)
+
+
+def mode_auto() -> None:
+    """自动调度模式：启动 APScheduler 定时任务"""
+    try:
+        from apscheduler.schedulers.background import BackgroundScheduler
+    except ImportError:
+        logger.error('APScheduler 未安装，请执行: pip install apscheduler')
+        sys.exit(1)
+
+    from analysis.auto_predict import auto_predict_today
+    from analysis.auto_fetch import fetch_latest_ssq, fetch_latest_lotto, fetch_with_retry
+    from analysis.match_engine import match_and_review
+
+    logger.info('=' * 60)
+    logger.info('自动调度模式启动')
+    logger.info('=' * 60)
+
+    db_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'caipiao.db')
+
+    scheduler = BackgroundScheduler(timezone='Asia/Shanghai')
+
+    scheduler.add_job(
+        auto_predict_today,
+        'cron',
+        day_of_week='tue,thu,sun',
+        hour=20,
+        minute=0,
+        id='ssq_predict_job',
+        kwargs={'db_path': db_path}
+    )
+
+    scheduler.add_job(
+        auto_predict_today,
+        'cron',
+        day_of_week='mon,wed,sat',
+        hour=20,
+        minute=0,
+        id='lotto_predict_job',
+        kwargs={'db_path': db_path}
+    )
+
+    def fetch_and_review_ssq():
+        fetch_with_retry(fetch_latest_ssq, '双色球')
+        today_str = datetime.now(_TZ_CN).strftime('%Y-%m-%d')
+        match_and_review(db_path, 'ssq', today_str)
+
+    scheduler.add_job(
+        fetch_and_review_ssq,
+        'cron',
+        day_of_week='tue,thu,sun',
+        hour=21,
+        minute=35,
+        id='ssq_fetch_job'
+    )
+
+    def fetch_and_review_lotto():
+        fetch_with_retry(fetch_latest_lotto, '大乐透')
+        today_str = datetime.now(_TZ_CN).strftime('%Y-%m-%d')
+        match_and_review(db_path, 'lotto', today_str)
+
+    scheduler.add_job(
+        fetch_and_review_lotto,
+        'cron',
+        day_of_week='mon,wed,sat',
+        hour=21,
+        minute=45,
+        id='lotto_fetch_job'
+    )
+
+    scheduler.start()
+    logger.info('定时调度器已启动')
+    logger.info('  - 双色球推演: 周二/四/日 20:00')
+    logger.info('  - 大乐透推演: 周一/三/六 20:00')
+    logger.info('  - 双色球下载+复盘: 周二/四/日 21:35')
+    logger.info('  - 大乐透下载+复盘: 周一/三/六 21:45')
+
+    try:
+        import signal
+        signal.pause()
+    except (KeyboardInterrupt, SystemExit):
+        logger.info('自动调度模式已停止')
+        scheduler.shutdown()
 
 
 # ============================================================
@@ -1392,6 +1527,10 @@ def main() -> None:
         mode_daily(params["lottery_types"], config)
     elif mode == "query":
         mode_query(params["date"], params["lottery_type"], config)
+    elif mode == "fetch":
+        mode_fetch(params["lottery_types"])
+    elif mode == "auto":
+        mode_auto()
     else:
         logger.error("未知的运行模式: %s", mode)
         sys.exit(1)

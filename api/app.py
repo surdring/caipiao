@@ -20,7 +20,9 @@ from fastapi.responses import JSONResponse
 from api.routes.history import router as history_router
 from api.routes.predictions import router as predictions_router
 from api.routes.qimen import router as qimen_router
+from api.routes.review import router as review_router
 from api.routes.statistics import router as statistics_router
+from api.routes.ai import router as ai_router
 from config import load_config
 from utils.db import close_all_connections
 from utils.logger import setup_logging, get_logger
@@ -81,6 +83,8 @@ app.include_router(qimen_router)
 app.include_router(history_router)
 app.include_router(statistics_router)
 app.include_router(predictions_router)
+app.include_router(review_router)
+app.include_router(ai_router)
 
 
 # ============================================================================

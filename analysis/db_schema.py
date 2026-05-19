@@ -24,6 +24,12 @@ TABLE_STATISTICS_BASELINE = "statistics_baseline"
 TABLE_CHI_SQUARE_RESULTS = "chi_square_results"
 TABLE_Z_SCORE_ANOMALIES = "z_score_anomalies"
 TABLE_SAVED_PREDICTIONS = "saved_predictions"
+TABLE_AUTO_PREDICTIONS = "auto_predictions"
+TABLE_REVIEWS = "reviews"
+TABLE_AI_REPORTS = "ai_reports"
+
+# 视图名常量
+VIEW_LOTTERY_RESULTS = "lottery_results"
 
 # 索引名常量
 INDEX_QL_JU_NUMBER = "idx_ql_ju_number"
@@ -33,6 +39,10 @@ INDEX_CSR_LOTTERY_MAPPING = "idx_csr_lottery_mapping"
 INDEX_ZSA_LOTTERY_VALUE_DIR = "idx_zsa_lottery_value_dir"
 INDEX_ZSA_LOTTERY_DIM = "idx_zsa_lottery_dim"
 INDEX_SP_DATE_LOTTERY = "idx_sp_date_lottery"
+INDEX_AP_DATE_LOTTERY = "idx_ap_date_lottery"
+INDEX_RV_PREDICTION_ID = "idx_rv_prediction_id"
+INDEX_RV_DRAW_DATE = "idx_rv_draw_date"
+INDEX_AR_LOTTERY_TYPE = "idx_ar_lottery_type"
 
 
 # qimen_labels 表建表语句
@@ -172,6 +182,118 @@ CREATE INDEX IF NOT EXISTS idx_zsa_lottery_dim
 ON z_score_anomalies (lottery_type, label_dimension)
 """
 
+# ============================================================
+# 需求10: auto_predictions 表 — 自动推演归档记录
+# ============================================================
+SQL_CREATE_AUTO_PREDICTIONS = """
+CREATE TABLE IF NOT EXISTS auto_predictions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  draw_date TEXT NOT NULL,
+  lottery_type TEXT NOT NULL,
+  draw_no TEXT,
+  dun_type TEXT,
+  ju_number INTEGER,
+  dun_ju TEXT,
+  yuan TEXT,
+  solar_term TEXT,
+  day_gan TEXT,
+  day_zhi TEXT,
+  xun_shou TEXT,
+  qimen_data TEXT,
+  strategies TEXT,
+  stats TEXT,
+  process_log TEXT,
+  status TEXT DEFAULT 'pending',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(draw_date, lottery_type)
+)
+"""
+
+SQL_INDEX_AP_DATE_LOTTERY = """
+CREATE INDEX IF NOT EXISTS idx_ap_date_lottery
+ON auto_predictions (draw_date DESC, lottery_type)
+"""
+
+# ============================================================
+# 需求12: reviews 表 — 每期复盘记录持久化
+# ============================================================
+SQL_CREATE_REVIEWS = """
+CREATE TABLE IF NOT EXISTS reviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  prediction_id INTEGER NOT NULL,
+  draw_date TEXT NOT NULL,
+  lottery_type TEXT NOT NULL,
+  draw_no TEXT,
+  review_type TEXT DEFAULT 'auto',
+  strategy_hits TEXT NOT NULL,
+  best_strategy_group INTEGER,
+  best_strategy_name TEXT,
+  best_hit_count INTEGER,
+  total_red_hits INTEGER,
+  total_blue_hits INTEGER,
+  review_summary TEXT,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(prediction_id)
+)
+"""
+
+SQL_INDEX_RV_PREDICTION_ID = """
+CREATE INDEX IF NOT EXISTS idx_rv_prediction_id
+ON reviews (prediction_id)
+"""
+
+SQL_INDEX_RV_DRAW_DATE = """
+CREATE INDEX IF NOT EXISTS idx_rv_draw_date
+ON reviews (draw_date DESC, lottery_type)
+"""
+
+# ============================================================
+# AI 分析报告表 — 保存 LLM 生成的复盘分析报告
+# ============================================================
+SQL_CREATE_AI_REPORTS = """
+CREATE TABLE IF NOT EXISTS ai_reports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  lottery_type TEXT NOT NULL,             -- 彩种类型（ssq / lotto / all）
+  report TEXT NOT NULL,                   -- 报告内容（Markdown格式）
+  model TEXT,                             -- 使用的模型名称
+  provider TEXT,                          -- AI 提供商
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(lottery_type)
+)
+"""
+
+SQL_INDEX_AR_LOTTERY_TYPE = """
+CREATE INDEX IF NOT EXISTS idx_ar_lottery_type
+ON ai_reports (lottery_type)
+"""
+
+# ============================================================
+# 需求12: lottery_results VIEW — 统一 ssq/lotto 表结构差异
+# ============================================================
+SQL_CREATE_LOTTERY_RESULTS_VIEW = """
+CREATE VIEW IF NOT EXISTS lottery_results AS
+SELECT
+  no AS draw_date,
+  'ssq' AS lottery_type,
+  date AS draw_no,
+  red_1, red_2, red_3, red_4, red_5, red_6,
+  blue AS blue,
+  NULL AS blue_1,
+  NULL AS blue_2
+FROM ssq
+UNION ALL
+SELECT
+  lotteryDrawTime AS draw_date,
+  'lotto' AS lottery_type,
+  lotteryDrawNum AS draw_no,
+  red_1, red_2, red_3, red_4, red_5,
+  NULL AS red_6,
+  NULL AS blue,
+  blue_1, blue_2
+FROM lotto
+"""
+
 # 建表语句与名称的映射（替代脆弱的字符串解析）
 _TABLE_DEFS = [
     (SQL_CREATE_QIMEN_LABELS, TABLE_QIMEN_LABELS),
@@ -179,6 +301,9 @@ _TABLE_DEFS = [
     (SQL_CREATE_CHI_SQUARE_RESULTS, TABLE_CHI_SQUARE_RESULTS),
     (SQL_CREATE_Z_SCORE_ANOMALIES, TABLE_Z_SCORE_ANOMALIES),
     (SQL_CREATE_SAVED_PREDICTIONS, TABLE_SAVED_PREDICTIONS),
+    (SQL_CREATE_AUTO_PREDICTIONS, TABLE_AUTO_PREDICTIONS),
+    (SQL_CREATE_REVIEWS, TABLE_REVIEWS),
+    (SQL_CREATE_AI_REPORTS, TABLE_AI_REPORTS),
 ]
 
 # 索引语句与名称的映射
@@ -190,6 +315,10 @@ _INDEX_DEFS = [
     (SQL_INDEX_ZSA_LOTTERY_VALUE_DIR, INDEX_ZSA_LOTTERY_VALUE_DIR),
     (SQL_INDEX_ZSA_LOTTERY_DIM, INDEX_ZSA_LOTTERY_DIM),
     (SQL_INDEX_SP_DATE_LOTTERY, INDEX_SP_DATE_LOTTERY),
+    (SQL_INDEX_AP_DATE_LOTTERY, INDEX_AP_DATE_LOTTERY),
+    (SQL_INDEX_RV_PREDICTION_ID, INDEX_RV_PREDICTION_ID),
+    (SQL_INDEX_RV_DRAW_DATE, INDEX_RV_DRAW_DATE),
+    (SQL_INDEX_AR_LOTTERY_TYPE, INDEX_AR_LOTTERY_TYPE),
 ]
 
 
@@ -224,8 +353,16 @@ def create_all_tables(db_path: str = "caipiao.db") -> None:
                 logger.error("创建索引 %s 失败: %s", name, e)
                 raise
 
+        # 创建 lottery_results 视图
+        try:
+            cursor.execute(SQL_CREATE_LOTTERY_RESULTS_VIEW)
+            logger.info("视图已就绪: %s", VIEW_LOTTERY_RESULTS)
+        except sqlite3.OperationalError as e:
+            logger.error("创建视图 %s 失败: %s", VIEW_LOTTERY_RESULTS, e)
+            raise
+
         conn.commit()
-        logger.info("所有表和索引创建完成")
+        logger.info("所有表、索引和视图创建完成")
 
 
 def get_table_names(db_path: str = "caipiao.db") -> list[str]:
@@ -239,7 +376,8 @@ def get_table_names(db_path: str = "caipiao.db") -> list[str]:
     """
     target_tables = {TABLE_QIMEN_LABELS, TABLE_STATISTICS_BASELINE,
                      TABLE_CHI_SQUARE_RESULTS, TABLE_Z_SCORE_ANOMALIES,
-                     TABLE_SAVED_PREDICTIONS}
+                     TABLE_SAVED_PREDICTIONS, TABLE_AUTO_PREDICTIONS,
+                     TABLE_REVIEWS}
     with db_connection(db_path) as conn:
         cursor = conn.cursor()
         cursor.execute(

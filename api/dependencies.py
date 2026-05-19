@@ -3,6 +3,7 @@
 
 提供 FastAPI 路由的共享依赖项：
 - 数据库连接
+- 数据库路径
 - 排盘引擎实例
 - 号码生成器实例
 
@@ -12,12 +13,18 @@
 - analysis/number_generator.py: generate_reference_numbers()
 """
 
+import os
 import sqlite3
 from typing import Generator
 
 from fastapi import Depends
 
 from utils.db import get_connection
+
+
+def get_db_path() -> str:
+    """获取数据库路径"""
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'caipiao.db')
 
 
 def get_db() -> Generator[sqlite3.Connection, None, None]:
